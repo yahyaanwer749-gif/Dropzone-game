@@ -41,18 +41,19 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const root=document.querySelector('#game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c0df);scene.fog=new THREE.Fog(0x91c0df,65,190);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9abbd0);scene.fog=new THREE.Fog(0x9abbd0,78,215);
 const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,260);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdaf0ff,0x596344,2.0));
-const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-45,70,30);sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.bias=-.00025;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xdaf0ff,0x596344,1.65));
+scene.add(new THREE.AmbientLight(0xffffff,.28));
+const sun=new THREE.DirectionalLight(0xffedcf,2.8);sun.position.set(-45,70,30);sun.castShadow=true;
+sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.bias=-.00025;scene.add(sun);
 const mat=(c,r=1,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const grassMat=mat(0x72994f);const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,230),grassMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grassMat=mat(0x6e8c4d,1);const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,230),grassMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // Subtle terrain patches add visual depth without expensive textures.
 for(let i=0;i<110;i++){let p=new THREE.Mesh(new THREE.CircleGeometry(.25+Math.random()*.8,7),mat([0x668a49,0x82a85b,0x789b50][i%3]));p.rotation.x=-Math.PI/2;p.position.set((Math.random()-.5)*210,.012,(Math.random()-.5)*210);scene.add(p);}
 const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38});
@@ -71,16 +72,67 @@ for(let i=0;i<18;i++){let x=(Math.random()-.5)*145,z=(Math.random()-.5)*145;if(M
 function pine(x,z,s=1){mesh(new THREE.CylinderGeometry(.18*s,.28*s,2.1*s,7),mat(0x60472f),x,1.05*s,z);for(let k=0;k<3;k++){const c=mesh(new THREE.ConeGeometry((1.55-k*.22)*s,2.6*s,7),mat([0x315d3b,0x3c7043,0x477a48][k]),x,(2.2+k*1.15)*s,z);}}
 for(let i=0;i<125;i++){let x=(Math.random()-.5)*205,z=(Math.random()-.5)*205;if(Math.abs(x)<18&&Math.abs(z)<18)continue;pine(x,z,.75+Math.random()*.45);}
 for(let i=0;i<35;i++){const rock=mesh(new THREE.DodecahedronGeometry(.45+Math.random()*.7,0),mat(0x858a82), (Math.random()-.5)*190,.35,(Math.random()-.5)*190);rock.rotation.set(Math.random(),Math.random(),Math.random());}
-// Low-poly detailed soldier
+// More detailed procedural soldier: layered clothing, face, tactical gear and articulated proportions.
 function soldier(uniform=0x53684a){
- const g=new THREE.Group(),cloth=mat(uniform),dark=mat(0x252b2b),skin=mat(0xb98f70),vest=mat(0x39463b),boot=mat(0x25251f);
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.68,4,8),cloth);torso.position.y=1.35;torso.castShadow=true;g.add(torso);
- const chest=new THREE.Mesh(new THREE.BoxGeometry(.72,.55,.43),vest);chest.position.set(0,1.45,.02);chest.castShadow=true;g.add(chest);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),skin);head.position.y=2.12;head.castShadow=true;g.add(head);
- const helmet=new THREE.Mesh(new THREE.SphereGeometry(.31,12,8,0,Math.PI*2,0,Math.PI/2),dark);helmet.position.y=2.27;g.add(helmet);
- for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.24,.65,.28),dark);leg.position.set(side*.19,.43,0);leg.castShadow=true;g.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.52,3,6),cloth);arm.position.set(side*.48,1.48,-.02);arm.rotation.z=side*.18;arm.castShadow=true;g.add(arm);}
- const rifle=new THREE.Group();const stock=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.25),dark);stock.position.z=.15;rifle.add(stock);const barrel=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.85),mat(0x171b1e,.45,.55));barrel.position.z=-.28;rifle.add(barrel);const sight=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),dark);sight.position.y=.12;rifle.add(sight);rifle.position.set(.36,1.48,-.36);g.add(rifle);
- g.userData.rifle=rifle;return g;
+ const g=new THREE.Group();
+ const cloth=mat(uniform,.92), clothDark=mat(0x303a32,.95), dark=mat(0x202629,.72,.12);
+ const skin=mat(0xb98d70,.9), skinShadow=mat(0x8d654f,.95), vest=mat(0x39463b,.96);
+ const pouch=mat(0x4b5945,.95), boot=mat(0x252722,.9), metal=mat(0x171c20,.42,.62);
+ const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+ // torso and pelvis
+ add(new THREE.CapsuleGeometry(.34,.62,5,10),cloth,0,1.35,0);
+ add(new THREE.BoxGeometry(.58,.28,.34),clothDark,0,.91,0);
+ // neck, head, ears, nose and simple facial features
+ add(new THREE.CylinderGeometry(.105,.12,.19,10),skin,0,1.88,0);
+ add(new THREE.SphereGeometry(.235,16,12),skin,0,2.12,-.005);
+ add(new THREE.SphereGeometry(.075,10,8),skinShadow,0,2.06,.205);
+ for(const s of [-1,1]){
+   add(new THREE.SphereGeometry(.055,8,8),skin,s*.235,2.12,0);
+   add(new THREE.SphereGeometry(.025,8,6),dark,s*.092,2.16,.211);
+   add(new THREE.BoxGeometry(.075,.025,.035),skinShadow,s*.092,2.205,.205,0,0,s*-.08);
+ }
+ // helmet shell, brim, side rails and chin strap
+ add(new THREE.SphereGeometry(.265,16,10,0,Math.PI*2,0,Math.PI/2),dark,0,2.29,-.015);
+ add(new THREE.CylinderGeometry(.268,.268,.045,16),clothDark,0,2.285,0);
+ add(new THREE.BoxGeometry(.42,.035,.16),dark,0,2.22,.18);
+ add(new THREE.BoxGeometry(.035,.17,.22),clothDark,-.255,2.2,0);
+ add(new THREE.BoxGeometry(.035,.17,.22),clothDark,.255,2.2,0);
+ // tactical vest with front armor, straps and multiple pouches
+ add(new THREE.BoxGeometry(.69,.57,.39),vest,0,1.43,.025);
+ add(new THREE.BoxGeometry(.18,.62,.075),clothDark,-.22,1.48,.23);
+ add(new THREE.BoxGeometry(.18,.62,.075),clothDark,.22,1.48,.23);
+ for(let row=0;row<2;row++) for(let col=-1;col<=1;col++)
+   add(new THREE.BoxGeometry(.17,.16,.095),pouch,col*.205,1.34+row*.2,.245);
+ add(new THREE.BoxGeometry(.23,.12,.07),dark,0,1.68,.25);
+ // backpack visible behind shoulders
+ add(new THREE.BoxGeometry(.48,.58,.2),clothDark,0,1.48,-.25);
+ add(new THREE.BoxGeometry(.34,.16,.22),pouch,0,1.73,-.27);
+ // arms with upper arm, elbow and forearm sections
+ for(const s of [-1,1]){
+   add(new THREE.SphereGeometry(.16,10,8),vest,s*.39,1.64,0);
+   add(new THREE.CapsuleGeometry(.115,.32,4,8),cloth,s*.43,1.43,.015,0,0,s*.12);
+   add(new THREE.SphereGeometry(.105,10,8),clothDark,s*.48,1.22,.04);
+   add(new THREE.CapsuleGeometry(.095,.29,4,8),cloth,s*.48,1.04,.13,0,0,s*-.06);
+   add(new THREE.SphereGeometry(.095,10,8),dark,s*.48,.84,.17);
+   add(new THREE.BoxGeometry(.15,.12,.14),dark,s*.48,.78,.18);
+   // knee protection and boots
+   add(new THREE.CapsuleGeometry(.125,.31,4,8),clothDark,s*.18,.48,0);
+   add(new THREE.BoxGeometry(.19,.16,.11),dark,s*.18,.49,.14);
+   add(new THREE.BoxGeometry(.2,.18,.34),boot,s*.18,.12,.055);
+   add(new THREE.BoxGeometry(.21,.045,.35),dark,s*.18,.035,.06);
+ }
+ // rifle with stock, receiver, barrel, grip and magazine
+ const rifle=new THREE.Group();
+ const part=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;rifle.add(o);return o;};
+ part(new THREE.BoxGeometry(.16,.14,.48),dark,0,0,.12);
+ part(new THREE.BoxGeometry(.13,.13,.68),metal,0,.015,-.39);
+ part(new THREE.CylinderGeometry(.035,.035,.56,8),metal,0,.02,-.92,Math.PI/2,0,0);
+ part(new THREE.BoxGeometry(.12,.25,.17),dark,0,-.18,-.3);
+ part(new THREE.BoxGeometry(.12,.25,.16),clothDark,0,-.2,-.02);
+ part(new THREE.BoxGeometry(.1,.1,.13),dark,0,.12,-.38);
+ rifle.position.set(.35,1.42,.28);rifle.rotation.y=Math.PI;g.add(rifle);
+ g.userData.rifle=rifle;
+ return g;
 }
 const player=soldier(0x526c4b);player.position.set(0,0,10);scene.add(player);
 const bots=[];for(let i=0;i<7;i++){const b=soldier([0x78604a,0x4b5968,0x626d45][i%3]);b.position.set((Math.random()-.5)*75,0,(Math.random()-.5)*75);scene.add(b);bots.push({mesh:b,hp:100,alive:true,think:0,dir:Math.random()*6.28,attack:1+Math.random()*2});}
@@ -107,6 +159,6 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-prev)/10
  renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);hud();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));});
 </script>
 </body></html>

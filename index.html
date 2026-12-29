@@ -61,34 +61,76 @@ for(let i=0;i<110;i++){let p=new THREE.Mesh(new THREE.CircleGeometry(.25+Math.ra
 const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38});
 for(let i=0;i<9;i++){const c=new THREE.Group();for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.4+Math.random()*1.5,8,6),cloudMat);puff.position.set(j*2.5,Math.random()*1.2,Math.random()*1.3);c.add(puff);}c.position.set((Math.random()-.5)*150,34+Math.random()*12,-65-Math.random()*65);scene.add(c);}
 function mesh(geo,material,x,y,z,cast=true){const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o;}
+const houseZones=[];
 function house(x,z,variant=0){
- const wall=mat([0xc8bda8,0xb8b8b0,0xc9a487][variant%3],.92),roof=mat([0x725345,0x5f6260,0x815d4a][variant%3],.88);
- const trim=mat(0xe2d7c4,.82),glass=mat(0x294753,.28,.25),wood=mat(0x47382d,.9);
- // Human-scale single-storey dwelling, approx. 9.5 x 8.5 m and 3.2 m wall height.
- mesh(new THREE.BoxGeometry(9.5,3.25,8.5),wall,x,1.65,z);
- mesh(new THREE.BoxGeometry(9.8,.28,8.8),mat(0x8b8578),x,.14,z);
- // pitched roof made from two broad roof planes
- const roofA=mesh(new THREE.BoxGeometry(5.7,.22,9.25),roof,x-1.42,3.55,z);
- roofA.rotation.z=-.48;
- const roofB=mesh(new THREE.BoxGeometry(5.7,.22,9.25),roof,x+1.42,3.55,z);
- roofB.rotation.z=.48;
- mesh(new THREE.BoxGeometry(.16,.18,9.4),wood,x,4.88,z);
- // front door, frame, handle and windows
- mesh(new THREE.BoxGeometry(1.25,2.25,.16),wood,x,1.25,z+4.31);
- mesh(new THREE.BoxGeometry(1.04,2.02,.06),mat(0x76543c),x,1.25,z+4.405);
- mesh(new THREE.SphereGeometry(.055,8,8),mat(0xc8a45c,.35,.7),x+.38,1.2,z+4.47,false);
- for(const wx of [-3.0,3.0]){
-   mesh(new THREE.BoxGeometry(1.5,1.2,.15),trim,x+wx,2.05,z+4.32);
-   mesh(new THREE.BoxGeometry(1.25,.96,.05),glass,x+wx,2.05,z+4.415);
-   mesh(new THREE.BoxGeometry(.07,1.05,.07),trim,x+wx,2.05,z+4.46);
-   mesh(new THREE.BoxGeometry(1.32,.07,.07),trim,x+wx,2.05,z+4.46);
-   mesh(new THREE.BoxGeometry(1.7,.1,.2),wood,x+wx,2.72,z+4.38);
+ const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+ const wallMats=[mat(0xc8bda8,.94),mat(0xb8b8b0,.94),mat(0xc9a487,.94)];
+ const wall=wallMats[variant%3],roof=mat([0x725345,0x5f6260,0x815d4a][variant%3],.9);
+ const trim=mat(0xe2d7c4,.82),glass=mat(0x294753,.22,.28),wood=mat(0x47382d,.9);
+ const floorMat=mat(0xaaa18f,.96),inside=mat(0xb7aa96,.98),darkWood=mat(0x594536,.9);
+ const parts=[];
+ function part(geo,material,px,py,pz,rx=0,ry=0,rz=0,cast=true){
+   const o=new THREE.Mesh(geo,material);o.position.set(px,py,pz);o.rotation.set(rx,ry,rz);
+   o.castShadow=cast;o.receiveShadow=true;group.add(o);parts.push(o);return o;
  }
- // side window, chimney and entrance step
- mesh(new THREE.BoxGeometry(.14,1.0,1.4),trim,x+4.78,2.05,z-1.4);
- mesh(new THREE.BoxGeometry(.06,.8,1.18),glass,x+4.86,2.05,z-1.4);
- mesh(new THREE.BoxGeometry(.7,1.45,.7),mat(0x8a8275),x+2.8,4.1,z-2.4);
- mesh(new THREE.BoxGeometry(1.9,.2,.8),mat(0x928b7d),x,0.24,z+4.85);
+ // Raised foundation and a real walkable interior floor.
+ part(new THREE.BoxGeometry(9.8,.28,8.8),mat(0x8b8578),0,.14,0);
+ part(new THREE.BoxGeometry(9.15,.12,8.15),floorMat,0,.34,0,false);
+ // Exterior wall shell. The front wall is split around a full-height doorway.
+ const t=.24, h=3.25, front=4.25, back=-4.25;
+ part(new THREE.BoxGeometry(4.0,h,t),wall,-2.75,1.95,front);
+ part(new THREE.BoxGeometry(4.0,h,t),wall,2.75,1.95,front);
+ part(new THREE.BoxGeometry(1.55,1.0,t),wall,0,2.82,front);
+ part(new THREE.BoxGeometry(9.5,h,t),wall,0,1.95,back);
+ part(new THREE.BoxGeometry(t,h,8.5),wall,-4.63,1.95,0);
+ part(new THREE.BoxGeometry(t,h,8.5),wall,4.63,1.95,0);
+ // Interior wall finish strips and skirting make the shell read as a building.
+ for(const side of [-1,1]){
+   part(new THREE.BoxGeometry(.08,2.85,8.05),inside,side*4.49,1.9,0,false);
+   part(new THREE.BoxGeometry(.10,.16,8.05),darkWood,side*4.42,.48,0,false);
+ }
+ part(new THREE.BoxGeometry(9.0,2.85,.08),inside,0,1.9,-4.10,false);
+ part(new THREE.BoxGeometry(9.0,.16,.10),darkWood,0,.48,-4.12,false);
+ // Door frame, threshold and handle; the opening itself stays clear.
+ part(new THREE.BoxGeometry(1.42,.12,.34),wood,0,.43,4.32);
+ part(new THREE.BoxGeometry(.12,2.32,.18),trim,-.72,1.56,4.30);
+ part(new THREE.BoxGeometry(.12,2.32,.18),trim,.72,1.56,4.30);
+ part(new THREE.BoxGeometry(1.55,.12,.18),trim,0,2.75,4.30);
+ part(new THREE.SphereGeometry(.055,8,8),mat(0xc8a45c,.35,.7),.42,1.25,4.18,false);
+ // Front and side windows with inset glass, frames and crossbars.
+ for(const wx of [-2.8,2.8]){
+   part(new THREE.BoxGeometry(1.55,1.28,.12),trim,wx,2.12,4.30);
+   part(new THREE.BoxGeometry(1.30,1.02,.035),glass,wx,2.12,4.36,false);
+   part(new THREE.BoxGeometry(.07,1.08,.06),trim,wx,2.12,4.40,false);
+   part(new THREE.BoxGeometry(1.38,.07,.06),trim,wx,2.12,4.40,false);
+   part(new THREE.BoxGeometry(1.72,.10,.2),wood,wx,2.82,4.34);
+ }
+ part(new THREE.BoxGeometry(.12,1.15,1.55),trim,4.70,2.1,-1.35);
+ part(new THREE.BoxGeometry(.035,.92,1.28),glass,4.76,2.1,-1.35,false);
+ part(new THREE.BoxGeometry(.07,.98,1.34),trim,4.79,2.1,-1.35,false);
+ // Simple furnished interior: rug, table, chairs, cabinet and ceiling light.
+ part(new THREE.BoxGeometry(3.3,.035,2.5),mat(0x76634e,.99),0,.43,-.55,false);
+ part(new THREE.BoxGeometry(1.65,.12,.95),darkWood,0,1.12,-.7);
+ for(const dx of [-.68,.68])for(const dz of [-.34,.34])
+   part(new THREE.BoxGeometry(.10,.68,.10),darkWood,dx,.76,-.7+dz);
+ part(new THREE.BoxGeometry(.62,.82,.62),mat(0x75624d,.95),-2.8,.86,-2.8);
+ part(new THREE.BoxGeometry(1.15,.12,.58),mat(0x9a876e,.95),2.65,.92,-2.7);
+ part(new THREE.BoxGeometry(1.15,.72,.12),mat(0x9a876e,.95),2.65,.56,-2.98);
+ part(new THREE.SphereGeometry(.16,10,8),mat(0xf2dfaa,.3),0,3.05,-.5,false);
+ // Roof planes are grouped separately so the roof can lift out of view indoors.
+ const roofGroup=new THREE.Group();group.add(roofGroup);
+ function roofPart(geo,material,px,py,pz,rz=0){
+   const o=new THREE.Mesh(geo,material);o.position.set(px,py,pz);o.rotation.z=rz;
+   o.castShadow=true;o.receiveShadow=true;roofGroup.add(o);
+ }
+ roofPart(new THREE.BoxGeometry(5.7,.22,9.25),roof,-1.42,3.55,0,-.48);
+ roofPart(new THREE.BoxGeometry(5.7,.22,9.25),roof,1.42,3.55,0,.48);
+ roofPart(new THREE.BoxGeometry(.16,.18,9.4),wood,0,4.88,0);
+ roofPart(new THREE.BoxGeometry(.7,1.45,.7),mat(0x8a8275),2.8,4.1,-2.4);
+ // Eaves and corner trim.
+ for(const sx of [-1,1])for(const sz of [-1,1])
+   part(new THREE.BoxGeometry(.12,3.25,.12),trim,sx*4.72,1.95,sz*4.3);
+ houseZones.push({group,roofGroup,x,z,minX:x-4.78,maxX:x+4.78,minZ:z-4.38,maxZ:z+4.38});
 }
 for(let i=0;i<18;i++){let x=(Math.random()-.5)*145,z=(Math.random()-.5)*145;if(Math.abs(x)<17&&Math.abs(z)<17){i--;continue;}house(x,z,i);}
 function pine(x,z,s=1){
@@ -217,7 +259,7 @@ function animateCharacter(character,t,speed=0){
 }
 const player=soldier(0x526c4b);player.position.set(0,0,10);scene.add(player);
 const bots=[];for(let i=0;i<7;i++){const b=soldier([0x78604a,0x4b5968,0x626d45][i%3]);b.position.set((Math.random()-.5)*75,0,(Math.random()-.5)*75);scene.add(b);bots.push({mesh:b,hp:100,alive:true,think:0,dir:Math.random()*6.28,attack:1+Math.random()*2});}
-let started=false,kills=0,ammo=30,health=100,yaw=0,pitch=-.12,moveX=0,moveY=0,lookId=null,lastX=0,lastY=0,shotWait=0,sprinting=false,aiming=false;
+let started=false,kills=0,ammo=30,health=100,yaw=0,pitch=.12,moveX=0,moveY=0,lookId=null,lastX=0,lastY=0,shotWait=0,sprinting=false,aiming=false;
 const $=id=>document.getElementById(id);function hud(){$('alive').textContent=1+bots.filter(b=>b.alive).length;$('kills').textContent=kills;$('ammo').textContent=ammo;$('health').style.width=health+'%';}
 function msg(t){$('msg').textContent=t;}
 $('start').onclick=()=>{started=true;$('start').style.display='none';msg('Match started! Move, aim and eliminate enemies.');};
@@ -225,7 +267,7 @@ function stick(e){const r=$('base').getBoundingClientRect(),cx=r.left+r.width/2,
 $('base').addEventListener('pointerdown',e=>{e.preventDefault();$('base').setPointerCapture(e.pointerId);stick(e);});$('base').addEventListener('pointermove',e=>{if(e.buttons)stick(e);});
 function resetStick(){$('nub').style.transform='';moveX=moveY=0;}$('base').addEventListener('pointerup',resetStick);$('base').addEventListener('pointercancel',resetStick);
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.4){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;}});
-renderer.domElement.addEventListener('pointermove',e=>{if(lookId===e.pointerId){yaw-=(e.clientX-lastX)*.0055;pitch=Math.max(-.5,Math.min(.25,pitch+(e.clientY-lastY)*.0035));lastX=e.clientX;lastY=e.clientY;}});
+renderer.domElement.addEventListener('pointermove',e=>{if(lookId===e.pointerId){yaw-=(e.clientX-lastX)*.0055;pitch=Math.max(-.35,Math.min(.82,pitch+(e.clientY-lastY)*.0035));lastX=e.clientX;lastY=e.clientY;}});
 renderer.domElement.addEventListener('pointerup',e=>{if(lookId===e.pointerId)lookId=null;});
 // Non-graphic combat feedback: impact sparks, floating hit marker and soft elimination burst.
 const effects=[];
@@ -267,10 +309,32 @@ $('jump').onclick=()=>{if(started)player.position.y=.65;};$('sprint').addEventLi
 $('aim').onclick=()=>{aiming=!aiming;camera.fov=aiming?43:64;camera.updateProjectionMatrix();};
 let prev=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-prev)/1000,.04);prev=now;shotWait=Math.max(0,shotWait-dt);updateEffects(dt);
- if(started){const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const v=f.clone().multiplyScalar(-moveY).add(r.multiplyScalar(moveX));let playerSpeed=0;if(v.lengthSq()>0){v.normalize();playerSpeed=sprinting?9:5.5;player.position.addScaledVector(v,dt*playerSpeed);player.rotation.y=Math.atan2(-v.x,-v.z);}player.position.y=Math.max(0,player.position.y-dt*1.9);animateCharacter(player,now/1000,playerSpeed);
+ if(started){const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const v=f.clone().multiplyScalar(-moveY).add(r.multiplyScalar(moveX));let playerSpeed=0;if(v.lengthSq()>0){v.normalize();playerSpeed=sprinting?9:5.5;
+ const step=v.clone().multiplyScalar(dt*playerSpeed),nx=player.position.x+step.x,nz=player.position.z+step.z;
+ let blocked=false;
+ for(const hz of houseZones){
+   const nearFront=Math.abs(nz-(hz.z+4.25))<.48&&nx>hz.x-4.9&&nx<hz.x+4.9;
+   const nearBack=Math.abs(nz-(hz.z-4.25))<.48&&nx>hz.x-4.9&&nx<hz.x+4.9;
+   const nearLeft=Math.abs(nx-(hz.x-4.63))<.48&&nz>hz.z-4.35&&nz<hz.z+4.35;
+   const nearRight=Math.abs(nx-(hz.x+4.63))<.48&&nz>hz.z-4.35&&nz<hz.z+4.35;
+   const frontDoor=nearFront&&Math.abs(nx-hz.x)<.92;
+   if((nearFront&&!frontDoor)||nearBack||nearLeft||nearRight){blocked=true;break;}
+ }
+ if(!blocked){player.position.x=nx;player.position.z=nz;}
+ player.rotation.y=Math.atan2(v.x,v.z);}player.position.y=Math.max(0,player.position.y-dt*1.9);animateCharacter(player,now/1000,playerSpeed);
  for(const b of bots){if(!b.alive)continue;b.think-=dt;b.attack-=dt;if(b.think<=0){b.think=.8+Math.random()*1.8;b.dir=Math.atan2(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z)+(Math.random()-.5)*.7;}const d=b.mesh.position.distanceTo(player.position);let botSpeed=0;if(d>5){botSpeed=1.5;b.mesh.position.x+=Math.sin(b.dir)*dt*botSpeed;b.mesh.position.z+=Math.cos(b.dir)*dt*botSpeed;b.mesh.rotation.y=b.dir;}else if(b.attack<=0){b.attack=1.5;health=Math.max(0,health-3);damageFlash=Math.min(0.8,damageFlash+.35);hud();if(health<=0){started=false;msg('Eliminated — refresh to try again.');}}animateCharacter(b.mesh,now/1000,botSpeed);}
  }else{animateCharacter(player,now/1000,0);}
- const target=new THREE.Vector3(player.position.x,player.position.y+1.45,player.position.z);const dist=aiming?4.4:7.4;const offset=new THREE.Vector3(Math.sin(yaw)*dist,2.8+pitch*3,Math.cos(yaw)*dist);camera.position.copy(target).add(offset);camera.lookAt(target);
+ const target=new THREE.Vector3(player.position.x,player.position.y+1.48,player.position.z);
+ const dist=aiming?4.4:(pitch<0?3.2:6.2),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const offset=new THREE.Vector3(Math.sin(yaw)*cp*dist,sp*dist,Math.cos(yaw)*cp*dist);
+ camera.position.copy(target).add(offset);
+ // Keep the third-person camera just above ground while still allowing a genuine upward view.
+ camera.position.y=Math.max(.38,camera.position.y);
+ camera.lookAt(target);
+ for(const hz of houseZones){
+   const inside=player.position.x>hz.minX&&player.position.x<hz.maxX&&player.position.z>hz.minZ&&player.position.z<hz.maxZ;
+   hz.roofGroup.visible=!inside;
+ }
  renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);hud();
